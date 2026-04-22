@@ -1,0 +1,42 @@
+require('dotenv').config();
+const mysql = require('mysql2/promise');
+const bcrypt = require('bcrypt');
+const SALT_ROUNDS = 10;
+
+const demoUsers = [
+  { staff_id: "h2412031", password: "password1" },
+  { staff_id: "h2402117", password: "password2" },
+  { staff_id: "h2402123", password: "password3" },
+  { staff_id: "h2402140", password: "password4" }
+];
+
+async function insertUsers() {
+  // Create database connection
+  const connection = await mysql.createConnection({
+    host: process.env.DB_HOST,
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+    database: process.env.DB_NAME
+  });
+
+  try {
+    for (const user of demoUsers) {
+      // Hash password
+      const hashedPassword = await bcrypt.hash(user.password, SALT_ROUNDS);
+      
+      // Insert user
+      await connection.execute(
+        `INSERT INTO users (staff_id, password) VALUES (?, ?)`,
+        [user.staff_id, hashedPassword]
+      );
+      
+      console.log(`✅ Added user: ${user.staff_id}`);
+    }
+  } catch (error) {
+    console.error('❌ Error inserting users:', error.message);
+  } finally {
+    await connection.end();
+  }
+}
+
+insertUsers();
